@@ -12,11 +12,6 @@
   --band: rgba(29,29,27,0.08); --band2: rgba(29,29,27,0.16); --accent: #c2410c; --accent-soft: rgba(194,65,12,0.10);
   --good: #1d1d1b; color-scheme: light;
 }
-:root[data-theme="dark"] {
-  --bg: #141413; --surface: #1d1d1b; --ink: #ecece6; --ink2: #b4b4ad; --muted: #85857e; --rule: #303030;
-  --band: rgba(236,236,230,0.08); --band2: rgba(236,236,230,0.16); --accent: #f0884a; --accent-soft: rgba(240,136,74,0.14);
-  color-scheme: dark;
-}
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
 body { font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
@@ -92,11 +87,6 @@ details p { color: var(--ink2); max-width: 760px; }
 footer { color: var(--muted); font-size: 12px; margin-top: 28px; }
 [hidden] { display: none !important; }
 .pill.muted { border-color: var(--rule); color: var(--ink2); }
-.newnote { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 12px 40px 12px 14px;
-           margin: 0 0 14px; position: relative; font-size: 14px; color: var(--ink2); }
-.newnote b { color: var(--ink); }
-.newnote button { position: absolute; top: 8px; right: 8px; border: none; background: none; font-size: 18px; line-height: 1;
-                  padding: 2px 6px; color: var(--ink2); }
 .toggle { font-size: 13px; color: var(--ink2); display: inline-flex; gap: 6px; align-items: center; cursor: pointer; margin: 4px 0 0; }
 @media (max-width: 700px) {
   .tablewrap { border: none; overflow: visible; }
@@ -124,7 +114,6 @@ footer { color: var(--muted); font-size: 12px; margin-top: 28px; }
     <h1>CFTC Commitments of Traders</h1>
     <div class="dates" id="dates">Positions as of Wed Dec 16, released Fri Dec 18; estimates through Wed Dec 16.</div>
   </div>
-  <button id="theme" type="button" aria-label="Toggle dark mode">Dark mode</button>
 </header>
 
 <nav class="tabs" role="tablist">
@@ -137,12 +126,6 @@ footer { color: var(--muted); font-size: 12px; margin-top: 28px; }
     <span><span class="dot"></span>Labeled: something changed or stands out (see "How this works")</span>
     <label class="filter"><input type="checkbox" id="only"> Highlighted only</label>
     <span>Labeled rows first, then by sector · click a column to sort · click a market for detail</span>
-  </div>
-  <div class="newnote" id="newnote" hidden>
-    <b>What's new.</b> The familiar noncommercial net is still the first column. Next to it, the board now tracks trend
-    funds (Managed Money): where they stand, the price where their buying or selling would turn (Flow pivot), and how many
-    contracts they'd likely buy or sell by the next report. Open <b>Market detail</b> for the noncommercial positions chart plus the new levels.
-    <button type="button" id="newnote-x" aria-label="Dismiss">×</button>
   </div>
   <div class="tablewrap">
     <table id="board">
@@ -214,13 +197,8 @@ var P = JSON.parse(document.getElementById("payload").textContent);
 var B = P.board, D = P.detail, M = P.meta;
 var byM = {}; B.forEach(function (b) { byM[b.market] = b; });
 
-// ── theme (light by default; a saved choice wins) ──
+// ── light theme only (Ben, 2026-12-18: no dark mode button) ──
 var root = document.documentElement;
-function getSaved() { try { return localStorage.getItem("cot-theme"); } catch (e) { return null; } }
-function setSaved(v) { try { localStorage.setItem("cot-theme", v); } catch (e) {} }
-function applyTheme(t) { if (t === "dark") root.setAttribute("data-theme", "dark"); else root.removeAttribute("data-theme");
-  document.getElementById("theme").textContent = t === "dark" ? "Light mode" : "Dark mode"; }
-applyTheme(getSaved() === "dark" ? "dark" : "light");
 function css(v) { return getComputedStyle(root).getPropertyValue(v).trim(); }
 
 // ── formatting ──
@@ -307,12 +285,6 @@ document.querySelectorAll("#board th").forEach(function (th) {
 document.querySelector("#board tbody").addEventListener("click", function (e) {
   var tr = e.target.closest("tr"); if (tr) { pick.value = tr.dataset.m; show("detail"); window.scrollTo(0, 0); } });
 document.getElementById("only").onchange = renderBoard;
-(function () {
-  var n = document.getElementById("newnote"), seen = null;
-  try { seen = localStorage.getItem("cot-whatsnew-v2"); } catch (e) {}
-  if (!seen) n.hidden = false;
-  document.getElementById("newnote-x").onclick = function () { n.hidden = true; try { localStorage.setItem("cot-whatsnew-v2", "1"); } catch (e) {} };
-})();
 if (M.missing && M.missing.length) document.getElementById("missing").textContent = "Not available today: " + M.missing.join(", ") + ".";
 
 // ── tabs ──
@@ -524,10 +496,14 @@ function drawOg(o) {
   ], L, CFG);
 }
 
-document.getElementById("theme").onclick = function () {
-  var t = root.getAttribute("data-theme") === "dark" ? "light" : "dark"; applyTheme(t); setSaved(t);
-  if (!document.getElementById("view-detail").hidden) drawDetail(pick.value);
-};
+// ── tell an embedding page our height, so its iframe can size itself and the parent page scrolls ──
+function postHeight() {
+  if (window.parent === window) return;
+  var h = Math.ceil(document.documentElement.getBoundingClientRect().height);
+  try { window.parent.postMessage({type: "cot-dashboard-height", height: h}, "*"); } catch (e) {}
+}
+if (window.ResizeObserver) new ResizeObserver(postHeight).observe(document.body);
+window.addEventListener("load", postHeight);
 renderBoard();
 if (pick.options.length) pick.value = B.slice().sort(function (a, b) { return a.trig_sort - b.trig_sort; })[0].market;
 var h = decodeURIComponent((location.hash || "").slice(1));
