@@ -283,7 +283,7 @@ document.querySelectorAll("#board th").forEach(function (th) {
     renderBoard(); });
 });
 document.querySelector("#board tbody").addEventListener("click", function (e) {
-  var tr = e.target.closest("tr"); if (tr) { pick.value = tr.dataset.m; show("detail"); window.scrollTo(0, 0); } });
+  var tr = e.target.closest("tr"); if (tr) { pick.value = tr.dataset.m; show("detail"); toTop(); } });
 document.getElementById("only").onchange = renderBoard;
 if (M.missing && M.missing.length) document.getElementById("missing").textContent = "Not available today: " + M.missing.join(", ") + ".";
 
@@ -496,6 +496,11 @@ function drawOg(o) {
   ], L, CFG);
 }
 
+// ── back to the top: inside this page, and (when embedded) ask the parent page to scroll to the frame ──
+function toTop() {
+  window.scrollTo(0, 0);
+  if (window.parent !== window) { try { window.parent.postMessage({type: "cot-dashboard-top"}, "*"); } catch (e) {} }
+}
 // ── tell an embedding page our height, so its iframe can size itself and the parent page scrolls ──
 function postHeight() {
   if (window.parent === window) return;
