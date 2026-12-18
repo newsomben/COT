@@ -133,7 +133,6 @@ footer { color: var(--muted); font-size: 12px; margin-top: 28px; }
         <th data-key="name">Market</th>
         <th data-key="classic_net" title="CFTC legacy report, futures only: noncommercial long minus short, vs the previous report">Noncommercial net</th>
         <th data-key="net_pct" title="Managed Money (trend funds) net position as % of open interest, disaggregated report">Trend funds (MM)</th>
-        <th data-key="est_change" title="Daily estimate of the change in Managed Money net % OI since the last report">Since report (est.)</th>
         <th data-key="trig_sort" title="Price where estimated fund flow by the next report changes sign">Flow pivot</th>
         <th data-key="flow_up1" title="Estimated contracts funds buy (+) or sell (−) by the next report if price moves 1 ATR up / down">Flow by next report</th>
         <th data-key="surprise" title="Managed Money in the latest report vs what the daily estimate expected">Last report vs est.</th>
@@ -239,8 +238,8 @@ function rowHtml(b) {
     (M.positions_asof && b.classic.asof < M.positions_asof ? " · as of " + esc(nice(b.classic.asof)) : "") + "</span>" : '<span class="na">—</span>';
   var clTd = '<td data-label="Noncommercial net (legacy, futures only)">' + cl + "</td>";
   if (b.kind !== "full") {
-    return "<td>" + name + "</td>" + clTd + '<td data-label="' + esc(b.funds_label) + ' (net % OI)">' + pos + '<span class="small">' + esc(b.funds_label.toLowerCase()) + "</span></td>" +
-      '<td data-label="Since prior report">' + spct(b.change) + ' <span class="small">' + priorText(b) + "</span></td>" +
+    return "<td>" + name + "</td>" + clTd + '<td data-label="' + esc(b.funds_label) + ' (net % OI)">' + pos + '<span class="small">' + esc(b.funds_label.toLowerCase()) + "</span>" +
+      '<span class="small">' + spct(b.change) + " " + priorText(b) + "</span></td>" +
       '<td class="na" colspan="3" style="white-space:normal">' + esc(b.po_note) + "</td>";
   }
   var trig = b.pivot == null ? '<span class="small" style="white-space:normal">' + esc(b.pivot_text) + "</span>" :
@@ -249,8 +248,7 @@ function rowHtml(b) {
   var last = b.surprise == null ? '<span class="na">—</span>' :
     Math.abs(b.surprise * 100).toFixed(1) + "% OI " + (b.surprise > 0 ? "longer" : "shorter") + '<span class="small">than estimated' +
     (b.stale ? " · " + esc(nice(b.last_release)) : "") + "</span>";
-  return "<td>" + name + "</td>" + clTd + '<td data-label="Trend funds (Managed Money net % OI)">' + pos +
-    '</td><td data-label="Since report (est.)">' + spct(b.est_change) + ' <span class="small">% OI</span></td>' +
+  return "<td>" + name + "</td>" + clTd + '<td data-label="Trend funds (Managed Money net % OI)">' + pos + "</td>" +
     '<td data-label="Flow pivot">' + trig + "</td>" +
     '<td data-label="Flow by next report">' + sint(b.flow_up1) + " / " + sint(b.flow_dn1) + '<span class="small">contracts, +1 / −1 ATR</span></td>' +
     '<td data-label="Last report vs estimate">' + last + "</td>";
@@ -374,7 +372,7 @@ function drawDetail(m) {
   el.innerHTML = ogCard() + eventsBox(b) +
     '<div class="tiles">' +
       tile("Trend funds (MM) net", pct(b.net_pct), "% of open interest · " + pctLabel(b.pct3y) + " · reported " + nice(b.last_asof)) +
-      tile("Trend funds today (est.)", pct(b.estimate), spct(b.est_change) + " since the last report" + reliability(b)) +
+      tile("Trend funds today (est.)", pct(b.estimate), "% of open interest" + reliability(b)) +
       tile("Trend signal", b.state === "long" ? "Long" : "Short", speeds(b) + ".<br>" + esc(b.trend_line) + "." + holdSmall(b)) +
       tile("Flow pivot", b.pivot == null ? "None in ±3 ATR" : num(b.pivot, b.dec),
            (b.pivot == null ? "" : Math.abs(b.pivot_atr).toFixed(1) + " ATR " + (b.pivot_atr > 0 ? "above" : "below") + " today's price. ") + esc(b.pivot_text), false) +
